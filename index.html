@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tradutor de PDF</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23146c43'/><text x='16' y='22' font-size='14' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'>PT</text></svg>">
+<style id="pageSize"></style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f6f3;
+    --bg-glow: radial-gradient(1200px 500px at 10% -10%, #dff3e8 0%, transparent 60%), radial-gradient(900px 400px at 100% 0%, #e8f0fb 0%, transparent 55%);
+    --surface: #ffffff;
+    --surface-2: #f1f4f0;
+    --surface-3: #e7ece6;
+    --text: #16201a;
+    --muted: #5b6760;
+    --border: #dfe5df;
+    --accent: #15803d;
+    --accent-2: #116932;
+    --accent-soft: #e4f4ea;
+    --accent-ink: #ffffff;
+    --blue: #2563eb;
+    --blue-soft: #e7eefc;
+    --warn: #a16207;
+    --warn-soft: #fdf3dc;
+    --danger: #c0262d;
+    --danger-soft: #fde8e8;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 1px 2px rgba(16,24,20,.04), 0 8px 24px rgba(16,24,20,.06);
+    --shadow-lg: 0 2px 4px rgba(16,24,20,.05), 0 18px 48px rgba(16,24,20,.10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1311;
+      --bg-glow: radial-gradient(1200px 500px at 10% -10%, #14301f 0%, transparent 60%), radial-gradient(900px 400px at 100% 0%, #172238 0%, transparent 55%);
+      --surface: #171c19;
+      --surface-2: #1d2420;
+      --surface-3: #252d28;
+      --text: #e8eee9;
+      --muted: #9aa69e;
+      --border: #2a332d;
+      --accent: #34c370;
+      --accent-2: #4fd685;
+      --accent-soft: #173523;
+      --accent-ink: #06210f;
+      --blue: #7aa5ff;
+      --blue-soft: #18243b;
+      --warn: #f0b94a;
+      --warn-soft: #2e2512;
+      --danger: #ff7b7b;
+      --danger-soft: #3a1a1a;
+      --shadow: 0 1px 2px rgba(0,0,0,.3);
+      --shadow-lg: 0 8px 30px rgba(0,0,0,.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg-glow), var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    font: 15px/1.6 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+
+  /* Barra superior com abas */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px);
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar .wrap { display: flex; align-items: center; gap: 16px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; letter-spacing: -.01em; }
+  .logo {
+    width: 36px; height: 36px; border-radius: 10px; flex: none;
+    background: linear-gradient(135deg, var(--accent) 0%, #0e9f6e 100%);
+    color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; letter-spacing: .5px;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  .tabs { margin-left: auto; display: inline-flex; gap: 4px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 4px; }
+  .tab {
+    border: 0; background: transparent; color: var(--muted); font: 600 14px Inter, system-ui, sans-serif;
+    padding: 8px 14px; border-radius: 9px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+  }
+  .tab svg { width: 16px; height: 16px; }
+  .tab:hover { color: var(--text); }
+  .tab[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+
+  /* Cabeçalho da aba */
+  .hero { padding: 40px 0 24px; }
+  .hero h1 { font-size: clamp(26px, 4vw, 38px); line-height: 1.15; letter-spacing: -.025em; margin: 0 0 10px; font-weight: 800; }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p { margin: 0; color: var(--muted); font-size: 16px; max-width: 640px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); background: var(--surface); border: 1px solid var(--border); padding: 4px 10px; border-radius: 99px; }
+  .chip svg { width: 14px; height: 14px; color: var(--accent); }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+  /* Área de configuração */
+  .setup { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: stretch; }
+  .step-title { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; margin: 0 0 14px; }
+  .step-num { width: 24px; height: 24px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 12.5px; font-weight: 800; }
+  .panel { padding: 20px; display: flex; flex-direction: column; }
+
+  .drop {
+    flex: 1; min-height: 230px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 28px 20px; border: 2px dashed var(--border); border-radius: 14px;
+    background: var(--surface-2); cursor: pointer; transition: border-color .15s, background .15s, transform .15s;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop.over { transform: scale(1.01); }
+  .drop-icon { width: 60px; height: 60px; border-radius: 16px; display: grid; place-items: center; background: var(--surface); color: var(--accent); box-shadow: var(--shadow); margin-bottom: 14px; }
+  .drop-icon svg { width: 30px; height: 30px; }
+  .drop strong { display: block; font-size: 16px; margin-bottom: 4px; }
+  .drop span { color: var(--muted); font-size: 13.5px; }
+  .drop .pick { margin-top: 14px; font-weight: 600; font-size: 13.5px; color: var(--accent); }
+
+  .file-chip { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+  .file-chip .ic { width: 36px; height: 36px; flex: none; border-radius: 9px; background: var(--danger-soft); color: var(--danger); display: grid; place-items: center; font: 800 10.5px Inter, sans-serif; }
+  .file-chip .nm { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+  .file-chip .sz { font-size: 12.5px; color: var(--muted); }
+
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  select, .btn, input[type="password"], input[type="text"] {
+    font: 500 14px Inter, system-ui, sans-serif; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; width: 100%;
+  }
+  select { appearance: none; -webkit-appearance: none; padding-right: 34px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23889' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; background-size: 16px; }
+  select:focus, input:focus, .btn:focus-visible, .tab:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 35%, transparent); outline-offset: 1px; border-color: var(--accent); }
+  input[type="password"], input[type="text"] { font-family: ui-monospace, Consolas, monospace; }
+
+  .toggle { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
+  .toggle input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+  .toggle b { display: block; font-size: 14px; font-weight: 600; }
+  .toggle small { color: var(--muted); font-size: 12.5px; }
+
+  .keyrow { margin-top: 14px; padding: 14px; border-radius: 12px; background: var(--blue-soft); border: 1px solid color-mix(in srgb, var(--blue) 25%, transparent); }
+  .keyline { display: flex; gap: 8px; margin-top: 6px; }
+  .keyline input { flex: 1; min-width: 0; }
+  .keyline .btn { width: auto; flex: none; }
+  .keyinfo { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+  .keyinfo.ok { color: var(--accent); font-weight: 600; }
+  .keyinfo.bad { color: var(--danger); font-weight: 600; }
+  .keyhelp { font-size: 12.5px; margin-top: 6px; }
+  a, .linkbtn { color: var(--blue); font-weight: 600; text-decoration: none; }
+  a:hover, .linkbtn:hover { text-decoration: underline; }
+  .linkbtn { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+
+  .actions { display: flex; gap: 10px; margin-top: auto; padding-top: 16px; }
+  .btn { cursor: pointer; font-weight: 600; width: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background .15s, border-color .15s, transform .05s; }
+  .btn svg { width: 16px; height: 16px; }
+  .btn:hover:not(:disabled) { background: var(--surface-2); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .btn.primary:hover:not(:disabled) { background: var(--accent-2); border-color: var(--accent-2); }
+  .btn.big { flex: 1; padding: 13px 18px; font-size: 15px; }
+  .btn.danger { color: var(--danger); }
+
+  /* Progresso */
+  .status { padding: 16px 20px; margin-top: 16px; display: none; }
+  .status.show { display: block; }
+  .status .row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; flex-wrap: wrap; align-items: baseline; }
+  .status .file { font-weight: 700; overflow-wrap: anywhere; }
+  .status .msg { color: var(--muted); }
+  .bar { height: 10px; background: var(--surface-3); border-radius: 99px; overflow: hidden; margin-top: 12px; }
+  .bar > div { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--accent), #0e9f6e); transition: width .3s; }
+  .error { color: var(--danger); margin-top: 8px; font-size: 14px; white-space: pre-wrap; }
+  .error:empty { display: none; }
+  .retry { margin-top: 12px; font-size: 13.5px; color: var(--warn); background: var(--warn-soft); border-radius: 10px; padding: 8px 12px; }
+
+  .toolbar { display: none; gap: 8px; flex-wrap: wrap; align-items: center; margin: 22px 0 12px; }
+  .toolbar.show { display: flex; }
+  .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 4px; }
+  .seg button { border: 0; background: transparent; color: var(--muted); font: 600 13.5px Inter, sans-serif; padding: 7px 12px; border-radius: 9px; cursor: pointer; }
+  .seg button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  .spacer { flex: 1; }
+
+  /* Páginas traduzidas */
+  #pages { padding-bottom: 8px; }
+  .page { margin-bottom: 18px; overflow: hidden; content-visibility: auto; contain-intrinsic-size: auto 900px; }
+  .page-head { display: flex; gap: 8px; align-items: center; padding: 10px 16px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 12.5px; color: var(--muted); font-weight: 700; }
+  .tag { font-weight: 600; font-size: 11.5px; padding: 1px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .pair { display: flex; gap: 16px; justify-content: center; align-items: flex-start; padding: 18px; overflow-x: auto; background: var(--surface-3); }
+  .sheet-box { flex: none; box-shadow: 0 2px 10px rgba(0,0,0,.18); background: #fff; }
+  body.only-pt .orig-box { display: none; }
+  .sheet { position: relative; overflow: hidden; background: #fff; }
+  .sheet > img.bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .blk { position: absolute; margin: 0; padding: 0; white-space: normal; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
+  .blk.pending { opacity: .35; }
+  #measure { position: absolute; left: -100000px; top: 0; visibility: hidden; }
+
+  /* Aba de orientações */
+  .guide { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; padding-bottom: 24px; }
+  .guide .card { padding: 22px; scroll-margin-top: 84px; }
+  .g-wide { grid-column: span 12; }
+  .g-half { grid-column: span 6; }
+  .g-third { grid-column: span 4; }
+  .guide h2 { margin: 0 0 6px; font-size: 18px; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+  .guide h2 .gi { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+  .guide h2 .gi.blue { background: var(--blue-soft); color: var(--blue); }
+  .guide h2 .gi.warn { background: var(--warn-soft); color: var(--warn); }
+  .guide h2 .gi svg { width: 18px; height: 18px; }
+  .guide p, .guide li { color: var(--muted); font-size: 14.5px; }
+  .guide p { margin: 6px 0 0; }
+  .guide strong { color: var(--text); }
+  .steps { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px; counter-reset: s; }
+  .steps li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; counter-increment: s; margin: 0; }
+  .steps li::before { content: counter(s); width: 28px; height: 28px; border-radius: 99px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 13px; }
+  .steps.blue li::before { background: var(--blue); color: #fff; }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .opt { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--surface-2); }
+  .opt h3 { margin: 0 0 6px; font-size: 15px; }
+  .opt ul { margin: 0; padding-left: 18px; }
+  .opt li { font-size: 13.5px; margin: 3px 0; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; vertical-align: 2px; }
+  .guide ul.plain { margin: 10px 0 0; padding-left: 18px; }
+  .guide ul.plain li { margin: 5px 0; }
+  kbd { font: 600 12px ui-monospace, Consolas, monospace; background: var(--surface-2); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; color: var(--text); }
+  code { font: 13px ui-monospace, Consolas, monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; color: var(--text); }
+
+  footer { color: var(--muted); font-size: 12.5px; text-align: center; padding: 28px 0 40px; }
+
+  @media (max-width: 900px) {
+    .setup { grid-template-columns: 1fr; }
+    .g-half, .g-third { grid-column: span 12; }
+  }
+  @media (max-width: 600px) {
+    .topbar .wrap { height: auto; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
+    .tabs { margin-left: 0; width: 100%; }
+    .tab { flex: 1; justify-content: center; }
+    .fields, .compare { grid-template-columns: 1fr; }
+    .hero { padding-top: 24px; }
+    .pair { flex-direction: column; align-items: center; }
+    .keyline { flex-wrap: wrap; }
+  }
+
+  @media print {
+    html, body { background: #fff !important; }
+    .wrap { max-width: none; padding: 0; margin: 0; }
+    .topbar, .hero, .setup, .status, .toolbar, footer, #tab-guide, .page-head, .orig-box { display: none !important; }
+    .page { border: 0; border-radius: 0; box-shadow: none; margin: 0; content-visibility: visible; break-after: page; page-break-after: always; }
+    .page:last-child { break-after: auto; page-break-after: auto; }
+    .pair { padding: 0; display: block; overflow: visible; background: none; }
+    .sheet-box { zoom: 1 !important; box-shadow: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand"><div class="logo">PT</div> Tradutor de PDF</div>
+    <nav class="tabs" role="tablist" aria-label="Seções">
+      <button class="tab" role="tab" id="tabbtn-app" aria-controls="tab-app" aria-selected="true" data-tab="app">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+        Traduzir
+      </button>
+      <button class="tab" role="tab" id="tabbtn-guide" aria-controls="tab-guide" aria-selected="false" data-tab="guide">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+        Como usar
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ===================== ABA: TRADUZIR ===================== -->
+  <section id="tab-app" role="tabpanel" aria-labelledby="tabbtn-app">
+    <div class="hero">
+      <h1>Traduza qualquer PDF para o <em>português do Brasil</em></h1>
+      <p>Livros, artigos e apostilas saem traduzidos com a mesma cara do original: mesmas páginas, imagens, fontes e cores.</p>
+      <div class="chips">
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Mantém o layout</span>
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>PDFs digitalizados (OCR)</span>
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Google ou DeepL</span>
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Continua sozinho se a internet cair</span>
+      </div>
+    </div>
+
+    <div class="setup">
+      <div class="card panel">
+        <h2 class="step-title"><span class="step-num">1</span> Escolha o PDF</h2>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+          <div class="drop-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/>
+            </svg>
+          </div>
+          <strong>Arraste o PDF para cá</strong>
+          <span>O arquivo é aberto no seu navegador; só o texto vai para o tradutor.</span>
+          <span class="pick">ou clique para escolher</span>
+        </label>
+        <div class="file-chip" id="fileChip" hidden>
+          <div class="ic">PDF</div>
+          <div><div class="nm" id="chipName"></div><div class="sz" id="chipSize"></div></div>
+        </div>
+      </div>
+
+      <div class="card panel">
+        <h2 class="step-title"><span class="step-num">2</span> Ajuste e traduza</h2>
+        <div class="fields">
+          <div class="field">
+            <label for="source">Idioma do documento</label>
+            <select id="source">
+              <option value="auto">Detectar automaticamente</option>
+              <option value="en">Inglês</option>
+              <option value="es">Espanhol</option>
+              <option value="fr">Francês</option>
+              <option value="de">Alemão</option>
+              <option value="it">Italiano</option>
+              <option value="nl">Holandês</option>
+              <option value="ru">Russo</option>
+              <option value="pl">Polonês</option>
+              <option value="tr">Turco</option>
+              <option value="ar">Árabe</option>
+              <option value="zh-CN">Chinês (simplificado)</option>
+              <option value="ja">Japonês</option>
+              <option value="ko">Coreano</option>
+              <option value="pt">Português de Portugal</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="engine">Tradutor</label>
+            <select id="engine">
+              <option value="google">Google Tradutor (grátis)</option>
+              <option value="deepl">DeepL (melhor qualidade)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="keyrow" id="keyRow" hidden>
+          <div class="field">
+            <label for="deeplKey">Chave da API do DeepL</label>
+          </div>
+          <div class="keyline">
+            <input type="password" id="deeplKey" autocomplete="off" spellcheck="false" placeholder="Cole aqui sua chave (termina em :fx)">
+            <button class="btn" id="showKey" type="button">Mostrar</button>
+            <button class="btn" id="testKey" type="button">Testar</button>
+          </div>
+          <p class="keyinfo" id="keyInfo">A chave fica salva só neste navegador e é usada apenas para falar com o DeepL.</p>
+          <div class="keyhelp">Não tem chave? <button class="linkbtn" type="button" data-goto="deepl">Veja como conseguir uma grátis</button></div>
+        </div>
+
+        <label class="toggle">
+          <input type="checkbox" id="ocr" checked>
+          <span><b>Ler páginas digitalizadas (OCR)</b><small>Para PDFs que são fotos ou escaneados. Deixa um pouco mais lento.</small></span>
+        </label>
+
+        <div class="actions">
+          <button class="btn danger" id="cancel" hidden>Cancelar</button>
+          <button class="btn primary big" id="start" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+            Traduzir PDF
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card status" id="status">
+      <div class="row">
+        <span class="file" id="fileName"></span>
+        <span class="msg" id="msg"></span>
+      </div>
+      <div class="bar"><div id="barFill"></div></div>
+      <div class="retry" id="retry" hidden></div>
+      <div class="error" id="err"></div>
+    </div>
+
+    <div class="toolbar" id="toolbar">
+      <div class="seg" role="group" aria-label="Modo de visualização">
+        <button id="viewBoth" class="on">Original + tradução</button>
+        <button id="viewPt">Só tradução</button>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn" id="dlTxt">Texto (.txt)</button>
+      <button class="btn" id="dlHtml">Baixar .html</button>
+      <button class="btn primary" id="printPdf">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        Salvar como PDF
+      </button>
+    </div>
+
+    <div id="pages"></div>
+    <div id="measure"></div>
+  </section>
+
+  <!-- ===================== ABA: COMO USAR ===================== -->
+  <section id="tab-guide" role="tabpanel" aria-labelledby="tabbtn-guide" hidden>
+    <div class="hero">
+      <h1>Como usar</h1>
+      <p>Tudo o que você precisa saber para traduzir seus PDFs com a melhor qualidade.</p>
+    </div>
+
+    <div class="guide">
+      <div class="card g-wide">
+        <h2><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></span> Começando em 4 passos</h2>
+        <ol class="steps">
+          <li><span><strong>Escolha o PDF</strong> arrastando para a área indicada ou clicando nela.</span></li>
+          <li><span><strong>Diga o idioma</strong> do documento, ou deixe em “Detectar automaticamente”.</span></li>
+          <li><span><strong>Escolha o tradutor</strong>: Google (grátis, sem cadastro) ou DeepL (melhor, precisa de chave).</span></li>
+          <li><span><strong>Clique em “Traduzir PDF”</strong> e acompanhe as páginas aparecendo. No fim, use <strong>Salvar como PDF</strong>.</span></li>
+        </ol>
+      </div>
+
+      <div class="card g-wide">
+        <h2><span class="gi blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></span> Qual tradutor escolher?</h2>
+        <div class="compare">
+          <div class="opt">
+            <h3>Google Tradutor</h3>
+            <ul>
+              <li>Grátis e sem cadastro.</li>
+              <li>Bom para documentos curtos.</li>
+              <li>Em livros grandes, o Google pode bloquear por alguns minutos por excesso de pedidos. O app espera e continua sozinho.</li>
+            </ul>
+          </div>
+          <div class="opt">
+            <h3>DeepL <span class="badge">recomendado</span></h3>
+            <ul>
+              <li>Tradução mais natural, especialmente em livros.</li>
+              <li>500.000 caracteres grátis por mês (cerca de 250 páginas de livro).</li>
+              <li>Precisa de uma chave gratuita (veja abaixo).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card g-half" id="guide-deepl">
+        <h2><span class="gi blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg></span> Como conseguir a chave grátis do DeepL</h2>
+        <ol class="steps blue">
+          <li><span>Acesse <a href="https://www.deepl.com/pro-api" target="_blank" rel="noopener noreferrer">deepl.com/pro-api</a> e escolha o plano <strong>DeepL API Free</strong>.</span></li>
+          <li><span>Crie a conta. O DeepL pede um cartão só para verificação; o plano Free não é cobrado.</span></li>
+          <li><span>No painel da conta, abra <strong>Chaves de API</strong> e copie a chave (ela termina em <code>:fx</code>).</span></li>
+          <li><span>Aqui no app, escolha <strong>DeepL</strong> em “Tradutor”, cole a chave e clique em <strong>Testar</strong>. Aparece quanto da cota do mês você já usou.</span></li>
+        </ol>
+      </div>
+
+      <div class="card g-half">
+        <h2><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span> Salvando o resultado</h2>
+        <ul class="plain">
+          <li><strong>Salvar como PDF</strong>: abre a janela de impressão. Em “Destino”, escolha <strong>Salvar como PDF</strong>. As margens já vêm zeradas, no tamanho original das páginas.</li>
+          <li><strong>Baixar .html</strong>: um arquivo único com o mesmo layout, que abre em qualquer navegador.</li>
+          <li><strong>Texto (.txt)</strong>: só o texto traduzido, sem formatação.</li>
+          <li>Use <strong>Original + tradução</strong> para conferir página por página.</li>
+        </ul>
+      </div>
+
+      <div class="card g-third">
+        <h2><span class="gi warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><path d="M12 20h.01"/></svg></span> Internet instável?</h2>
+        <p>Pode deixar: se a conexão cair ou o tradutor pedir uma pausa, o app espera e tenta de novo sozinho, sem perder o que já foi traduzido. Um aviso amarelo mostra a contagem.</p>
+      </div>
+
+      <div class="card g-third">
+        <h2><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg></span> Dicas</h2>
+        <ul class="plain">
+          <li>Deixe esta aba aberta e visível enquanto traduz: em segundo plano o navegador deixa tudo mais lento.</li>
+          <li>Se souber o idioma do PDF, escolha-o: a tradução fica mais precisa.</li>
+          <li>Livros grandes podem levar alguns minutos.</li>
+        </ul>
+      </div>
+
+      <div class="card g-third">
+        <h2><span class="gi blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span> Privacidade</h2>
+        <p>O PDF é aberto no seu próprio navegador e não é enviado para nenhum servidor. Só o texto extraído vai para o tradutor escolhido. A chave do DeepL fica salva apenas neste navegador.</p>
+      </div>
+
+      <div class="card g-wide">
+        <h2><span class="gi warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></span> Limitações</h2>
+        <ul class="plain">
+          <li>A fonte exata do PDF não é copiada: é usada uma parecida (Times, Arial ou Courier), com negrito, itálico, tamanho e cor do original.</li>
+          <li>Uma palavra em negrito ou itálico no meio do parágrafo passa a seguir o estilo do parágrafo inteiro.</li>
+          <li>Como o português costuma ser mais longo, às vezes a fonte é levemente reduzida para caber no espaço original.</li>
+          <li>Em páginas digitalizadas com fundo colorido ou foto, pode aparecer uma leve mancha onde o texto original foi coberto.</li>
+          <li>PDFs protegidos por senha não podem ser abertos.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>Tradutor de PDF · tradução por Google Tradutor ou DeepL · seu PDF não sai do seu navegador</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const $ = (id) => document.getElementById(id);
+const OCR_LANGS = { auto: 'eng+spa+fra+deu', en: 'eng', es: 'spa', fr: 'fra', de: 'deu', it: 'ita', nl: 'nld',
+  ru: 'rus', pl: 'pol', tr: 'tur', ar: 'ara', 'zh-CN': 'chi_sim', ja: 'jpn', ko: 'kor', pt: 'por' };
+const RENDER_SCALE = 2;   // resolução das imagens de fundo (2 = 144 dpi)
+const BATCH_CHARS = 9000;
+const FONTS = {
+  serif: '"Times New Roman", Times, Georgia, serif',
+  sans: 'Arial, Helvetica, "Segoe UI", sans-serif',
+  mono: '"Courier New", Consolas, monospace',
+};
+
+let currentFile = null;
+let pages = [];        // [{ num, w, h, bg, orig, ocr, noText, blocks: [...] }]
+let cancelled = false;
+let running = false;
+let engine = 'google';  // 'google' ou 'deepl'
+
+// ---------- Escolha do tradutor e chave do DeepL ----------
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) { /* sem armazenamento */ } },
+};
+const viaServer = () => location.protocol === 'http:' || location.protocol === 'https:';
+const deeplKey = () => $('deeplKey').value.trim();
+const SERVER_NEEDED = 'Para usar o DeepL, abra o app pelo endereço do site (ou pelo iniciar.bat, no computador). Aberto direto do arquivo, o DeepL recusa os pedidos.';
+
+// ---------- Abas ----------
+function showTab(name, focusId) {
+  document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
+  $('tab-app').hidden = name !== 'app';
+  $('tab-guide').hidden = name !== 'guide';
+  if (name === 'app') rezoomAll();
+  const target = focusId && document.getElementById(focusId);
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  else window.scrollTo({ top: 0 });
+  history.replaceState(null, '', name === 'guide' ? '#como-usar' : location.pathname + location.search);
+}
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
+document.querySelectorAll('[data-goto="deepl"]').forEach((b) => b.addEventListener('click', () => showTab('guide', 'guide-deepl')));
+if (location.hash === '#como-usar') setTimeout(() => showTab('guide'), 0);
+
+function setKeyInfo(text, kind) {
+  $('keyInfo').textContent = text;
+  $('keyInfo').className = 'keyinfo' + (kind ? ' ' + kind : '');
+}
+function onEngineChange() {
+  engine = $('engine').value;
+  store.set('tradutor.engine', engine);
+  $('keyRow').hidden = engine !== 'deepl';
+  if (engine === 'deepl' && !viaServer()) setKeyInfo(SERVER_NEEDED, 'bad');
+}
+$('engine').addEventListener('change', onEngineChange);
+$('deeplKey').addEventListener('change', () => store.set('tradutor.deeplKey', deeplKey()));
+$('showKey').addEventListener('click', () => {
+  const show = $('deeplKey').type === 'password';
+  $('deeplKey').type = show ? 'text' : 'password';
+  $('showKey').textContent = show ? 'Ocultar' : 'Mostrar';
+});
+$('testKey').addEventListener('click', testDeeplKey);
+
+async function testDeeplKey() {
+  if (!viaServer()) return setKeyInfo(SERVER_NEEDED, 'bad'), false;
+  if (!deeplKey()) return setKeyInfo('Cole a chave da API do DeepL primeiro.', 'bad'), false;
+  store.set('tradutor.deeplKey', deeplKey());
+  setKeyInfo('Verificando a chave…');
+  try {
+    const res = await fetch('/api/deepl/usage', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: deeplKey() }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { setKeyInfo(data.error || `O DeepL respondeu ${res.status}.`, 'bad'); return false; }
+    const fmt = (n) => Number(n).toLocaleString('pt-BR');
+    const left = data.limit - data.used;
+    setKeyInfo(`Chave válida. Usados ${fmt(data.used)} de ${fmt(data.limit)} caracteres este mês (restam ${fmt(left)}).`, left > 0 ? 'ok' : 'bad');
+    return left > 0;
+  } catch (e) {
+    setKeyInfo('Não consegui verificar a chave agora (sem conexão?). Tente de novo em instantes.', 'bad');
+    return false;
+  }
+}
+
+$('deeplKey').value = store.get('tradutor.deeplKey') || '';
+$('engine').value = store.get('tradutor.engine') === 'deepl' ? 'deepl' : 'google';
+onEngineChange();
+
+// ---------- Seleção de arquivo ----------
+const drop = $('drop');
+$('file').addEventListener('change', (e) => pickFile(e.target.files[0]));
+['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', (e) => pickFile(e.dataTransfer.files[0]));
+
+function pickFile(file) {
+  if (!file || running) return;
+  if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
+    showStatus(file.name, '', 0, 'Esse arquivo não parece ser um PDF.');
+    return;
+  }
+  currentFile = file;
+  $('start').disabled = false;
+  $('fileChip').hidden = false;
+  $('chipName').textContent = file.name;
+  $('chipSize').textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB · pronto para traduzir`;
+  showStatus(file.name, `${(file.size / 1024 / 1024).toFixed(2)} MB — pronto para traduzir`, 0, '');
+}
+
+function showStatus(name, msg, pct, err) {
+  $('status').classList.add('show');
+  if (name != null) $('fileName').textContent = name;
+  if (msg != null) $('msg').textContent = msg;
+  if (pct != null) $('barFill').style.width = Math.max(0, Math.min(100, pct)) + '%';
+  if (err != null) $('err').textContent = err;
+}
+
+// ---------- Renderização das páginas em imagem ----------
+async function renderCanvas(page, scale, withText) {
+  const vp = page.getViewport({ scale });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(vp.width);
+  canvas.height = Math.ceil(vp.height);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (!withText) {
+    // Desenha tudo (imagens, linhas, fundos) menos o texto.
+    ctx.fillText = () => {};
+    ctx.strokeText = () => {};
+  }
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  return canvas;
+}
+
+function canvasToUrl(canvas, quality) {
+  return new Promise((resolve) => canvas.toBlob((b) => resolve(URL.createObjectURL(b)), 'image/jpeg', quality));
+}
+
+// ---------- Análise de cores ----------
+const dist = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+const lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+const rgb = (c) => `rgb(${c.map(Math.round).join(',')})`;
+
+function pixel(img, x, y) {
+  const i = (y * img.width + x) * 4;
+  return [img.data[i], img.data[i + 1], img.data[i + 2]];
+}
+function sampleRect(img, r, max = 2500) {
+  const x0 = Math.max(0, Math.floor(r.x0)), y0 = Math.max(0, Math.floor(r.y0));
+  const x1 = Math.min(img.width - 1, Math.ceil(r.x1)), y1 = Math.min(img.height - 1, Math.ceil(r.y1));
+  const out = [];
+  if (x1 <= x0 || y1 <= y0) return out;
+  const step = Math.max(1, Math.floor(Math.sqrt(((x1 - x0) * (y1 - y0)) / max)));
+  for (let y = y0; y <= y1; y += step) for (let x = x0; x <= x1; x += step) out.push(pixel(img, x, y));
+  return out;
+}
+function sampleRing(img, r, pad) {
+  const out = [];
+  const R = { x0: r.x0 - pad, y0: r.y0 - pad, x1: r.x1 + pad, y1: r.y1 + pad };
+  const push = (x, y) => {
+    x = Math.round(x); y = Math.round(y);
+    if (x >= 0 && y >= 0 && x < img.width && y < img.height) out.push(pixel(img, x, y));
+  };
+  const n = 60;
+  for (let k = 0; k <= n; k++) {
+    const fx = R.x0 + (R.x1 - R.x0) * k / n, fy = R.y0 + (R.y1 - R.y0) * k / n;
+    push(fx, R.y0); push(fx, R.y1); push(R.x0, fy); push(R.x1, fy);
+  }
+  return out;
+}
+function median(colors) {
+  if (!colors.length) return [255, 255, 255];
+  return [0, 1, 2].map((ch) => {
+    const v = colors.map((c) => c[ch]).sort((a, b) => a - b);
+    return v[Math.floor(v.length / 2)];
+  });
+}
+function textColor(samples, bg) {
+  const cand = samples.map((c) => [c, dist(c, bg)]).filter(([, d]) => d > 90).sort((a, b) => b[1] - a[1]);
+  if (cand.length < 3) return lum(bg) < 128 ? [255, 255, 255] : [17, 17, 17];
+  const top = cand.slice(0, Math.max(3, Math.ceil(cand.length * 0.3)));
+  return [0, 1, 2].map((ch) => top.reduce((s, [c]) => s + c[ch], 0) / top.length);
+}
+
+// Espaço livre (fundo uniforme) logo abaixo de um bloco, em pt.
+function freeBelow(img, b, S, bg, limitPt) {
+  const x0 = Math.max(0, Math.floor(b.x * S)), x1 = Math.min(img.width - 1, Math.floor((b.x + b.w) * S));
+  const step = Math.max(1, Math.floor((x1 - x0) / 40));
+  const yMax = Math.min(img.height - 1, Math.floor(limitPt * S));
+  let y = Math.ceil((b.y + b.h) * S);
+  for (; y < yMax; y += 2) {
+    let bad = 0, n = 0;
+    for (let x = x0; x <= x1; x += step) { n++; if (dist(pixel(img, x, y), bg) > 40) bad++; }
+    if (bad > n * 0.02) break;
+  }
+  return Math.max(b.h, y / S - b.y - 2);
+}
+
+// ---------- Extração de blocos de texto com posição ----------
+function buildLines(items, vp) {
+  const lines = [];
+  let L = null;
+  const close = () => { if (L && L.text.trim()) lines.push(L); L = null; };
+  for (const it of items) {
+    if (typeof it.str !== 'string') continue;
+    if (!it.str) { if (it.hasEOL) close(); continue; }
+    const tx = pdfjsLib.Util.transform(vp.transform, it.transform);
+    const fh = Math.hypot(tx[2], tx[3]) || 10;
+    const x = tx[4], base = tx[5], w = it.width * vp.scale;
+    if (!it.str.trim()) {
+      if (L && Math.abs(base - L.base) < fh * 0.5) { if (!/\s$/.test(L.text)) L.text += ' '; L.x1 = Math.max(L.x1, x + w); }
+      if (it.hasEOL) close();
+      continue;
+    }
+    const same = L && Math.abs(base - L.base) < Math.max(fh, L.fh) * 0.45
+      && x > L.x0 - fh && x - L.x1 < Math.max(fh, L.fh) * 2.5;
+    if (!same) {
+      close();
+      L = { x0: x, x1: x + w, base, fh, text: '', fonts: {} };
+    } else if (x - L.x1 > fh * 0.12 && !/\s$/.test(L.text)) {
+      L.text += ' ';
+    }
+    L.text += it.str;
+    L.x1 = Math.max(L.x1, x + w);
+    L.fh = Math.max(L.fh, fh);
+    L.fonts[it.fontName] = (L.fonts[it.fontName] || 0) + it.str.length;
+    if (it.hasEOL) close();
+  }
+  close();
+  return lines;
+}
+
+function linesToBlocks(lines) {
+  const blocks = [];
+  let B = null;
+  const endsSentence = (t) => /[.!?:;"”»’)]$/.test(t.trim());
+  for (const ln of lines) {
+    let brk = !B;
+    if (B) {
+      const prev = B.lines[B.lines.length - 1];
+      const fs = Math.max(ln.fh, prev.fh);
+      const lead = ln.base - prev.base;
+      const overlap = Math.min(ln.x1, B.x1) - Math.max(ln.x0, B.x0);
+      const sizeChange = Math.abs(ln.fh - prev.fh) > fs * 0.2;
+      const indented = ln.x0 - B.x0 > ln.fh * 0.8 && B.lines.length >= 1 && endsSentence(prev.text);
+      const shortPrev = endsSentence(prev.text) && ln.x1 - prev.x1 > ln.fh * 3;
+      brk = lead < fs * 0.5 || lead > fs * 1.75 || overlap < 0 || sizeChange || indented || shortPrev;
+    }
+    if (brk) { B = { lines: [], x0: ln.x0, x1: ln.x1 }; blocks.push(B); }
+    B.lines.push(ln);
+    B.x0 = Math.min(B.x0, ln.x0);
+    B.x1 = Math.max(B.x1, ln.x1);
+  }
+  return blocks;
+}
+
+function fontInfo(page, tc, fontName) {
+  let real = '', bold = false, italic = false;
+  try {
+    if (page.commonObjs.has(fontName)) {
+      const f = page.commonObjs.get(fontName);
+      real = (f.name || '').replace(/^[A-Z]{6}\+/, '');
+      bold = !!(f.bold || f.black);
+      italic = !!f.italic;
+    }
+  } catch (e) { /* fonte não disponível */ }
+  const generic = (tc.styles[fontName] && tc.styles[fontName].fontFamily) || 'sans-serif';
+  bold = bold || /bold|black|heavy|semibold|demi/i.test(real);
+  italic = italic || /italic|oblique|-it$|-ital/i.test(real);
+  let family = 'sans';
+  if (/mono|courier|consol|menlo/i.test(real) || generic === 'monospace') family = 'mono';
+  else if (/sans|arial|helvet|verdana|calibri|segoe|roboto|futura|gill|frutiger|myriad|tahoma|lato|open/i.test(real)) family = 'sans';
+  else if (/times|serif|roman|garamond|georgia|minion|caslon|baskerville|book|palat|cambria|bodoni|didot|charter|janson|sabon|bembo|utopia|cmr|lmroman/i.test(real) || generic === 'serif') family = 'serif';
+  return { family, bold, italic };
+}
+
+function joinLines(lines) {
+  let text = '';
+  for (const ln of lines) {
+    const t = ln.text.replace(/\s+/g, ' ').trim();
+    if (!text) text = t;
+    else if (/[A-Za-zÀ-ÿ]-$/.test(text) && /^[a-zà-ÿ]/.test(t)) text = text.slice(0, -1) + t;
+    else text += ' ' + t;
+  }
+  return text;
+}
+
+// Converte blocos de linhas em caixas posicionadas (em pt) com estilo.
+function blockLayout(B, page, tc, pageW) {
+  const n = B.lines.length;
+  const sizes = B.lines.map((l) => l.fh).sort((a, b) => a - b);
+  const fs = sizes[Math.floor(n / 2)];
+  const lead = n > 1 ? (B.lines[n - 1].base - B.lines[0].base) / (n - 1) : fs * 1.2;
+  const lh = Math.min(1.8, Math.max(1.0, lead / fs));
+  const first = B.lines[0];
+  let x = B.x0, w = B.x1 - B.x0;
+  const y = first.base - fs * 0.8 - ((lh - 1) * fs) / 2;
+  const h = n * lh * fs;
+
+  // Alinhamento
+  let align = 'left', indent = 0;
+  const cx = (B.x0 + B.x1) / 2;
+  if (n >= 2) {
+    const inner = B.lines.slice(0, -1);
+    const centered = B.lines.every((l) => Math.abs((l.x0 + l.x1) / 2 - cx) < fs * 0.6) && B.lines.some((l) => l.x0 - B.x0 > fs);
+    const right = B.lines.every((l) => B.x1 - l.x1 < fs * 0.4) && B.lines.some((l) => l.x0 - B.x0 > fs);
+    const justified = inner.every((l) => B.x1 - l.x1 < fs * 0.8);
+    if (centered) align = 'center';
+    else if (right) align = 'right';
+    else if (justified) align = 'justify';
+    const rest = B.lines.slice(1);
+    if (!centered && first.x0 - B.x0 > fs * 0.8 && rest.every((l) => l.x0 - B.x0 < fs * 0.5)) indent = first.x0 - B.x0;
+  } else if (Math.abs(cx - pageW / 2) < Math.max(fs, pageW * 0.03)) {
+    // Linha única centralizada na página (ex.: título): dá mais espaço para a tradução.
+    align = 'center';
+    const extra = Math.min(w * 0.35, x - pageW * 0.06);
+    if (extra > 0) { x -= extra; w += extra * 2; }
+  }
+  w += Math.min(fs * 0.5, 4); // pequena folga contra quebras indesejadas
+
+  // Fonte dominante
+  const count = {};
+  B.lines.forEach((l) => Object.entries(l.fonts).forEach(([k, v]) => (count[k] = (count[k] || 0) + v)));
+  const fontName = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
+  const font = fontInfo(page, tc, fontName);
+
+  return { x, y, w, h, fs, lh, align, indent, ...font, src: joinLines(B.lines), dst: null };
+}
+
+// ---------- OCR (páginas digitalizadas) ----------
+let ocrWorker = null;
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = resolve; s.onerror = () => reject(new Error('Não foi possível carregar ' + src));
+    document.head.appendChild(s);
+  });
+}
+async function ocrBlocks(canvas, lang, S) {
+  if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  if (!ocrWorker || ocrWorker.lang !== lang) {
+    if (ocrWorker) await ocrWorker.w.terminate();
+    ocrWorker = { lang, w: await Tesseract.createWorker(lang.split('+')) };
+  }
+  const { data } = await ocrWorker.w.recognize(canvas, {}, { text: true, blocks: true });
+  const paras = data.paragraphs || (data.blocks || []).flatMap((b) => b.paragraphs || []);
+  const out = [];
+  for (const p of paras) {
+    const text = (p.text || '').replace(/-\n(?=[a-zà-ÿ])/g, '').replace(/\s+/g, ' ').trim();
+    if (text.length < 2 || (p.confidence != null && p.confidence < 30)) continue;
+    const lines = p.lines && p.lines.length ? p.lines : [{ bbox: p.bbox }];
+    const lineH = lines.map((l) => l.bbox.y1 - l.bbox.y0).sort((a, b) => a - b)[Math.floor(lines.length / 2)] / S;
+    const fs = Math.max(4, lineH / 1.15);
+    const lead = lines.length > 1 ? (lines[lines.length - 1].bbox.y0 - lines[0].bbox.y0) / (lines.length - 1) / S : fs * 1.2;
+    const lh = Math.min(1.8, Math.max(1.0, lead / fs));
+    out.push({
+      x: p.bbox.x0 / S, y: p.bbox.y0 / S, w: (p.bbox.x1 - p.bbox.x0) / S + 2, h: (p.bbox.y1 - p.bbox.y0) / S,
+      fs, lh, align: lines.length > 2 ? 'justify' : 'left', indent: 0,
+      family: 'serif', bold: false, italic: false, src: text, dst: null, ocr: true,
+    });
+  }
+  return out;
+}
+
+// ---------- Tradução ----------
+// Dois tradutores: Google (grátis, direto do navegador) e DeepL (chave da API, via servidor local).
+const MAX_CHUNK = 4000;
+const REQUEST_TIMEOUT = 25000;   // tempo máximo de espera por resposta (ms)
+const MIN_GAP = { google: 1000, deepl: 250 }; // intervalo mínimo entre pedidos (ms)
+const MAX_WAIT = 120;            // espera máxima entre tentativas (s)
+const DEEPL_BATCH = { items: 50, chars: 25000 };
+const DEEPL_SRC = { auto: '', en: 'EN', es: 'ES', fr: 'FR', de: 'DE', it: 'IT', nl: 'NL', ru: 'RU', pl: 'PL',
+  tr: 'TR', ar: 'AR', 'zh-CN': 'ZH', ja: 'JA', ko: 'KO', pt: 'PT' };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+class CancelledError extends Error { constructor() { super('Cancelado'); this.cancelled = true; } }
+class RetryableError extends Error {}
+
+// Espera que pode ser interrompida pelo botão Cancelar.
+async function waitCancellable(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (cancelled) throw new CancelledError();
+    await sleep(Math.min(250, end - Date.now()));
+  }
+}
+
+// Se o computador estiver sem internet, espera ela voltar.
+async function waitOnline() {
+  if (navigator.onLine) return;
+  setRetryNote('Sem internet. A tradução continua sozinha quando a conexão voltar…');
+  while (!navigator.onLine) await waitCancellable(1000);
+  setRetryNote('');
+}
+
+function setRetryNote(text) {
+  $('retry').textContent = text;
+  $('retry').hidden = !text;
+}
+
+let lastRequestAt = 0;
+async function fetchWithTimeout(url, options) {
+  const gap = lastRequestAt + MIN_GAP[engine] - Date.now();
+  if (gap > 0) await waitCancellable(gap);
+  lastRequestAt = Date.now();
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), REQUEST_TIMEOUT);
+  const onCancel = setInterval(() => { if (cancelled) ctl.abort(); }, 250);
+  try {
+    return await fetch(url, { ...options, signal: ctl.signal });
+  } finally {
+    clearTimeout(timer);
+    clearInterval(onCancel);
+  }
+}
+
+// Tenta até conseguir: em queda de conexão, demora ou pausa pedida pelo serviço,
+// espera um pouco (cada vez mais, até 2 min) e tenta de novo, sem perder o progresso.
+// Erros definitivos (chave inválida, cota esgotada) param na hora com a explicação.
+async function retrying(attemptOnce) {
+  let attempt = 0;
+  while (true) {
+    if (cancelled) throw new CancelledError();
+    await waitOnline();
+    let reason;
+    try {
+      const value = await attemptOnce();
+      if (attempt) setRetryNote('');
+      return value;
+    } catch (err) {
+      if (cancelled || err.cancelled) throw new CancelledError();
+      if (err instanceof RetryableError) reason = err.message;
+      else if (err.name === 'AbortError') reason = 'O serviço demorou demais para responder';
+      else if (err instanceof TypeError) {
+        // "Failed to fetch": queda de conexão, bloqueio temporário do Google ou servidor local fechado.
+        reason = engine === 'deepl'
+          ? 'Sem resposta do DeepL (conexão instável)'
+          : 'Sem resposta do Google Tradutor (conexão instável ou limite de uso temporário)';
+      } else throw err;
+    }
+    attempt++;
+    const wait = Math.min(MAX_WAIT, 2 ** Math.min(attempt, 7));
+    for (let s = wait; s > 0; s--) {
+      setRetryNote(`${reason}. Tentando de novo em ${s}s… (tentativa ${attempt + 1}). O que já foi traduzido está salvo.`);
+      await waitCancellable(1000);
+      if (!navigator.onLine) break;
+    }
+  }
+}
+
+// Google: um pedido.
+async function googleOnce(text, source) {
+  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(source)}&tl=pt&dt=t`;
+  const res = await fetchWithTimeout(url, { method: 'POST', body: new URLSearchParams({ q: text }) });
+  if (res.status === 429 || res.status >= 500) throw new RetryableError('O Google Tradutor pediu uma pausa');
+  if (!res.ok) throw new Error(`O Google Tradutor respondeu ${res.status}. Não foi possível traduzir este trecho.`);
+  const data = await res.json();
+  return (data[0] || []).map((seg) => seg[0] || '').join('');
+}
+const googleTranslate = (text, source) => retrying(() => googleOnce(text, source));
+
+// DeepL: um pedido com até 50 textos, pelo servidor local.
+async function deeplOnce(texts, source) {
+  const res = await fetchWithTimeout('/api/deepl/translate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key: deeplKey(), texts, source: DEEPL_SRC[source] || '' }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.ok && Array.isArray(data.translations)) return data.translations;
+  if (res.status === 456) throw new Error('A cota mensal do DeepL acabou. Escolha "Google Tradutor" para continuar, ou aguarde a renovação do mês.');
+  if (res.status === 429 || res.status >= 500) throw new RetryableError(data.error || 'O DeepL pediu uma pausa');
+  throw new Error(data.error || `O DeepL respondeu ${res.status}.`);
+}
+
+async function deeplBatch(texts, source) {
+  const results = texts.map(() => '');
+  const items = texts.map((t, i) => ({ i, t: String(t || '').replace(/\s+/g, ' ').trim() })).filter((x) => x.t);
+  let k = 0;
+  while (k < items.length) {
+    if (cancelled) throw new CancelledError();
+    const group = [];
+    let chars = 0;
+    while (k < items.length && group.length < DEEPL_BATCH.items && (group.length === 0 || chars + items[k].t.length <= DEEPL_BATCH.chars)) {
+      chars += items[k].t.length; group.push(items[k]); k++;
+    }
+    const out = await retrying(() => deeplOnce(group.map((x) => x.t), source));
+    group.forEach((x, j) => (results[x.i] = (out[j] || '').trim()));
+  }
+  return results;
+}
+
+function splitLong(text) {
+  const parts = [];
+  let rest = text;
+  while (rest.length > MAX_CHUNK) {
+    let cut = rest.lastIndexOf('. ', MAX_CHUNK);
+    if (cut < MAX_CHUNK * 0.5) cut = rest.lastIndexOf(' ', MAX_CHUNK);
+    if (cut <= 0) cut = MAX_CHUNK;
+    parts.push(rest.slice(0, cut + 1));
+    rest = rest.slice(cut + 1);
+  }
+  if (rest) parts.push(rest);
+  return parts;
+}
+
+async function translateOne(text, source) {
+  const out = [];
+  for (const piece of splitLong(text)) out.push(await googleTranslate(piece, source));
+  return out.join(' ').replace(/\s+/g, ' ').trim();
+}
+
+async function translateBatch(texts, source) {
+  if (engine === 'deepl') return deeplBatch(texts, source);
+  const results = texts.map(() => '');
+  const groups = [];
+  let cur = [], len = 0;
+  texts.forEach((t, i) => {
+    const clean = String(t || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    if (len + clean.length + 1 > MAX_CHUNK && cur.length) { groups.push(cur); cur = []; len = 0; }
+    cur.push({ i, t: clean });
+    len += clean.length + 1;
+  });
+  if (cur.length) groups.push(cur);
+
+  for (const g of groups) {
+    if (cancelled) break;
+    if (g.length === 1) { results[g[0].i] = await translateOne(g[0].t, source); continue; }
+    const lines = (await googleTranslate(g.map((x) => x.t).join('\n'), source)).split('\n');
+    if (lines.length === g.length) {
+      g.forEach((x, k) => (results[x.i] = lines[k].trim()));
+    } else {
+      for (const x of g) { if (cancelled) break; results[x.i] = await translateOne(x.t, source); }
+    }
+  }
+  return results;
+}
+
+const hasLetters = (s) => /\p{L}/u.test(s);
+
+// ---------- Processamento de uma página ----------
+async function processPage(page, source, useOcr) {
+  const S = RENDER_SCALE;
+  const vp1 = page.getViewport({ scale: 1 });
+  const W = vp1.width, H = vp1.height;
+
+  const withText = await renderCanvas(page, S, true);     // como o original
+  const noText = await renderCanvas(page, S, false);      // fundo sem o texto
+  const tc = await page.getTextContent();
+
+  let blocks = linesToBlocks(buildLines(tc.items, vp1)).map((b) => blockLayout(b, page, tc, W));
+  let ocr = false;
+  const chars = blocks.reduce((s, b) => s + b.src.replace(/\s/g, '').length, 0);
+  if (chars < 20 && useOcr) {
+    try {
+      const o = await ocrBlocks(withText, OCR_LANGS[source] || 'eng', S);
+      if (o.reduce((s, b) => s + b.src.length, 0) > chars) { blocks = o; ocr = true; }
+    } catch (e) { console.warn('OCR falhou', e); }
+  }
+
+  // Cores, e apagamento do texto que faz parte da imagem (OCR, texto invisível, fontes desenhadas).
+  const ctxB = noText.getContext('2d', { willReadFrequently: true });
+  if (ocr) ctxB.drawImage(withText, 0, 0);
+  const imgA = withText.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, withText.width, withText.height);
+  const imgB = ctxB.getImageData(0, 0, noText.width, noText.height);
+  for (const b of blocks) {
+    const r = { x0: b.x * S, y0: b.y * S, x1: (b.x + b.w) * S, y1: (b.y + b.h) * S };
+    const inA = sampleRect(imgA, r), inB = sampleRect(imgB, r);
+    let diff = 0;
+    for (let i = 0; i < inA.length; i++) diff += dist(inA[i], inB[i]);
+    diff /= Math.max(1, inA.length);
+    let bg;
+    if (ocr || diff < 2) {
+      bg = median(sampleRing(imgA, r, 3 * S));
+      const pad = 2 * S;
+      ctxB.fillStyle = rgb(bg);
+      ctxB.fillRect(r.x0 - pad, r.y0 - pad, r.x1 - r.x0 + pad * 2, r.y1 - r.y0 + pad * 2);
+    } else {
+      bg = median(inB);
+    }
+    b.color = rgb(textColor(inA, bg));
+    b.bgc = bg;
+    if (!hasLetters(b.src)) b.dst = b.src;
+  }
+
+  // Quanto cada bloco pode crescer para baixo (até outro bloco, até o fundo mudar ou até o fim da página).
+  for (const b of blocks) {
+    let limit = H * 0.97;
+    for (const c of blocks) {
+      if (c === b || c.y < b.y + b.h * 0.5) continue;
+      if (Math.min(c.x + c.w, b.x + b.w) - Math.max(c.x, b.x) > 0) limit = Math.min(limit, c.y - 2);
+    }
+    b.maxH = freeBelow(imgB, b, S, b.bgc, limit);
+  }
+
+  const p = {
+    w: W, h: H, ocr, noText: !blocks.length, blocks,
+    orig: await canvasToUrl(withText, 0.85),
+    bg: await canvasToUrl(noText, 0.88),
+  };
+  withText.width = withText.height = noText.width = noText.height = 0;
+  return p;
+}
+
+// ---------- Montagem visual ----------
+function makeSheet(p) {
+  const sheet = document.createElement('div');
+  sheet.className = 'sheet';
+  sheet.style.width = p.w + 'pt';
+  sheet.style.height = p.h + 'pt';
+  const img = document.createElement('img');
+  img.className = 'bg'; img.alt = ''; img.src = p.bg;
+  sheet.appendChild(img);
+  for (const b of p.blocks) {
+    const el = document.createElement('div');
+    el.className = 'blk' + (b.dst == null ? ' pending' : '');
+    el.lang = 'pt-BR';
+    Object.assign(el.style, {
+      left: b.x + 'pt', top: b.y + 'pt', width: b.w + 'pt', height: b.h + 'pt',
+      fontFamily: FONTS[b.family], fontWeight: b.bold ? '700' : '400', fontStyle: b.italic ? 'italic' : 'normal',
+      fontSize: b.fs + 'pt', lineHeight: String(b.lh), color: b.color, textAlign: b.align,
+      textAlignLast: b.align === 'justify' ? 'left' : '', textIndent: b.indent ? b.indent + 'pt' : '',
+    });
+    el.textContent = b.dst == null ? b.src : b.dst;
+    sheet.appendChild(el);
+  }
+  return sheet;
+}
+
+// Faz a tradução caber: primeiro usa o espaço livre abaixo; se não bastar, reduz a fonte.
+function fitSheet(sheet, p) {
+  sheet.querySelectorAll('.blk').forEach((el, i) => {
+    const b = p.blocks[i];
+    const maxPx = ((b.maxH || b.h) * 4) / 3 + 1;
+    let s = 1;
+    el.style.height = 'auto';
+    el.style.fontSize = b.fs + 'pt';
+    while ((el.scrollHeight > maxPx || el.scrollWidth > el.clientWidth + 1) && s > 0.55) {
+      s -= 0.04;
+      el.style.fontSize = (b.fs * s).toFixed(2) + 'pt';
+    }
+    el.style.height = Math.max(b.h, (el.scrollHeight * 3) / 4).toFixed(2) + 'pt';
+  });
+}
+
+function zoomFor(p) {
+  const avail = $('pages').clientWidth - 48;
+  const cols = document.body.classList.contains('only-pt') || window.innerWidth <= 720 ? 1 : 2;
+  const pxWidth = (p.w * 4) / 3;
+  return Math.min(1.3, (avail - 16 * (cols - 1)) / cols / pxWidth);
+}
+
+function renderPage(p) {
+  let el = document.getElementById('page-' + p.num);
+  if (!el) {
+    el = document.createElement('section');
+    el.className = 'card page';
+    el.id = 'page-' + p.num;
+    $('pages').appendChild(el);
+  }
+  // Monta e ajusta fora da tela, sem zoom, para medir com precisão.
+  const sheet = makeSheet(p);
+  $('measure').appendChild(sheet);
+  fitSheet(sheet, p);
+  sheet.remove();
+
+  const head = document.createElement('div');
+  head.className = 'page-head';
+  head.append(`Página ${p.num}`);
+  if (p.ocr) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'OCR'; head.append(t); }
+  if (p.noText) { const t = document.createElement('span'); t.className = 'tag warn'; t.textContent = 'sem texto'; head.append(t); }
+  if (p.blocks.some((b) => b.dst == null)) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'traduzindo…'; head.append(t); }
+
+  const pair = document.createElement('div');
+  pair.className = 'pair';
+  const origBox = document.createElement('div');
+  origBox.className = 'sheet-box orig-box';
+  const origSheet = document.createElement('div');
+  origSheet.className = 'sheet';
+  origSheet.style.width = p.w + 'pt'; origSheet.style.height = p.h + 'pt';
+  const oi = document.createElement('img'); oi.className = 'bg'; oi.alt = 'Página original'; oi.src = p.orig;
+  origSheet.appendChild(oi);
+  origBox.appendChild(origSheet);
+  const ptBox = document.createElement('div');
+  ptBox.className = 'sheet-box pt-box';
+  ptBox.appendChild(sheet);
+  pair.append(origBox, ptBox);
+
+  el.replaceChildren(head, pair);
+  applyZoom(el, p);
+}
+
+function applyZoom(el, p) {
+  const z = zoomFor(p);
+  el.querySelectorAll('.sheet-box').forEach((b) => (b.style.zoom = z));
+}
+function rezoomAll() { pages.forEach((p) => { const el = document.getElementById('page-' + p.num); if (el) applyZoom(el, p); }); }
+let rzTimer;
+window.addEventListener('resize', () => { clearTimeout(rzTimer); rzTimer = setTimeout(rezoomAll, 150); });
+
+// ---------- Fluxo principal ----------
+$('start').addEventListener('click', run);
+$('cancel').addEventListener('click', () => { cancelled = true; $('msg').textContent = 'Cancelando…'; });
+
+async function run() {
+  if (!currentFile || running) return;
+  engine = $('engine').value;
+  if (engine === 'deepl') {
+    // Confere a chave antes de começar, para não descobrir o problema no meio do livro.
+    if (!(await testDeeplKey())) {
+      showStatus(null, 'Não iniciado.', null, 'Corrija a chave do DeepL (ou escolha "Google Tradutor") e clique em Traduzir de novo.');
+      return;
+    }
+  }
+  running = true; cancelled = false;
+  pages.forEach((p) => { URL.revokeObjectURL(p.bg); URL.revokeObjectURL(p.orig); });
+  pages = [];
+  $('pages').innerHTML = '';
+  $('start').disabled = true; $('cancel').hidden = false;
+  $('toolbar').classList.add('show');
+  const source = $('source').value;
+  const useOcr = $('ocr').checked;
+
+  try {
+    showStatus(currentFile.name, 'Abrindo PDF…', 0, '');
+    const buf = await currentFile.arrayBuffer();
+    let pdf;
+    try {
+      pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    } catch (e) {
+      if (e && e.name === 'PasswordException') throw new Error('Este PDF é protegido por senha e não pode ser aberto.');
+      throw new Error('Não foi possível ler o PDF: ' + (e.message || e));
+    }
+    const total = pdf.numPages;
+
+    for (let n = 1; n <= total && !cancelled; n++) {
+      showStatus(null, `Página ${n} de ${total}: analisando layout…`, ((n - 1) / total) * 100, null);
+      const page = await pdf.getPage(n);
+      const p = await processPage(page, source, useOcr);
+      page.cleanup();
+      p.num = n;
+      pages.push(p);
+      if (n === 1) $('pageSize').textContent = `@page { size: ${p.w}pt ${p.h}pt; margin: 0; }`;
+      renderPage(p);
+
+      const todo = p.blocks.filter((b) => b.dst == null);
+      let i = 0;
+      while (i < todo.length && !cancelled) {
+        const batch = [];
+        let size = 0;
+        while (i < todo.length && (batch.length === 0 || size + todo[i].src.length < BATCH_CHARS)) {
+          size += todo[i].src.length; batch.push(todo[i]); i++;
+        }
+        showStatus(null, `Página ${n} de ${total}: traduzindo…`, ((n - 0.5 + (0.5 * i) / todo.length) / total) * 100, null);
+        const out = await translateBatch(batch.map((b) => b.src), source);
+        batch.forEach((b, k) => { b.dst = out[k] || b.src; });
+      }
+      renderPage(p);
+    }
+
+    await pdf.destroy();
+    if (cancelled) showStatus(null, 'Tradução cancelada. O que já foi traduzido continua abaixo.', null, '');
+    else showStatus(null, `Concluído — ${total} página${total > 1 ? 's' : ''} traduzida${total > 1 ? 's' : ''}.`, 100, '');
+  } catch (e) {
+    if (cancelled || e.cancelled) {
+      pages.forEach(renderPage);
+      showStatus(null, 'Tradução cancelada. O que já foi traduzido continua abaixo.', null, '');
+    } else {
+      console.error(e);
+      showStatus(null, 'Parou com erro.', null, e.message || String(e));
+    }
+  } finally {
+    setRetryNote('');
+    running = false;
+    $('start').disabled = !currentFile;
+    $('cancel').hidden = true;
+  }
+}
+
+// ---------- Visualização e exportação ----------
+$('viewBoth').addEventListener('click', () => setView(false));
+$('viewPt').addEventListener('click', () => setView(true));
+function setView(onlyPt) {
+  document.body.classList.toggle('only-pt', onlyPt);
+  $('viewPt').classList.toggle('on', onlyPt);
+  $('viewBoth').classList.toggle('on', !onlyPt);
+  rezoomAll();
+}
+
+function baseName() {
+  return (currentFile ? currentFile.name.replace(/\.pdf$/i, '') : 'documento') + ' (pt-BR)';
+}
+function download(name, content, type) {
+  const blob = content instanceof Blob ? content : new Blob([content], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const translated = (b) => (b.dst == null ? b.src : b.dst);
+
+$('dlTxt').addEventListener('click', () => {
+  const txt = pages.map((p) => `--- Página ${p.num} ---\n\n` + p.blocks.map(translated).join('\n\n')).join('\n\n\n');
+  download(baseName() + '.txt', txt, 'text/plain;charset=utf-8');
+});
+
+async function blobUrlToDataUrl(url) {
+  const blob = await fetch(url).then((r) => r.blob());
+  return new Promise((resolve) => { const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.readAsDataURL(blob); });
+}
+
+$('dlHtml').addEventListener('click', async () => {
+  if (!pages.length) return;
+  const btn = $('dlHtml');
+  btn.disabled = true; btn.textContent = 'Gerando…';
+  try {
+    const parts = [];
+    for (const p of pages) {
+      const el = document.querySelector(`#page-${p.num} .pt-box .sheet`);
+      if (!el) continue;
+      const clone = el.cloneNode(true);
+      clone.querySelector('img.bg').src = await blobUrlToDataUrl(p.bg);
+      parts.push(clone.outerHTML);
+    }
+    const first = pages[0];
+    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(baseName())}</title><style>
+body{margin:0;background:#888;padding:16px 0}
+.sheet{position:relative;overflow:hidden;background:#fff;margin:0 auto 16px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.sheet>img.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.blk{position:absolute;margin:0;padding:0;white-space:normal;overflow-wrap:break-word;hyphens:auto}
+@page{size:${first.w}pt ${first.h}pt;margin:0}
+@media print{body{background:#fff;padding:0}.sheet{margin:0;box-shadow:none;break-after:page}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style></head><body>
+${parts.join('\n')}
+</body></html>`;
+    download(baseName() + '.html', html, 'text/html;charset=utf-8');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Baixar .html';
+  }
+});
+
+$('printPdf').addEventListener('click', () => {
+  const prevTitle = document.title;
+  document.title = baseName();
+  window.print();
+  document.title = prevTitle;
+});
+</script>
+</body>
+</html>
