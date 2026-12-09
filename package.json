@@ -1,12 +1,54 @@
 {
   "name": "tradutor-pdf",
+  "productName": "Tradutor de PDF",
   "version": "1.0.0",
+  "description": "Traduz qualquer PDF para o português do Brasil mantendo a formatação.",
+  "author": "Samuel Ribeiro",
+  "license": "UNLICENSED",
   "private": true,
-  "description": "Traduz PDFs para o português do Brasil mantendo a formatação.",
+  "main": "electron/main.js",
   "scripts": {
-    "dev": "node server.js --open"
+    "dev": "node server.js --open",
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis portable"
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.tradutorpdf.desktop",
+    "productName": "Tradutor de PDF",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "index.html",
+      "server.js",
+      "lib/**",
+      "electron/**",
+      "build/icon.png"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "artifactName": "Tradutor-de-PDF-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Tradutor de PDF",
+      "artifactName": "Tradutor-de-PDF-${version}-instalador.${ext}"
+    },
+    "portable": {
+      "artifactName": "Tradutor-de-PDF-${version}-portatil.exe"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Samu3l28/tradutor-pdf.git"
   }
 }

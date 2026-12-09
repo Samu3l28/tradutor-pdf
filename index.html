@@ -252,7 +252,8 @@
   @media print {
     html, body { background: #fff !important; }
     .wrap { max-width: none; padding: 0; margin: 0; }
-    .topbar, .hero, .setup, .status, .toolbar, footer, #tab-guide, .page-head, .orig-box { display: none !important; }
+    .topbar, .hero, .setup, .status, .toolbar, footer, #tab-guide, .page-head, .orig-box, #measure { display: none !important; }
+    #pages { padding: 0; margin: 0; }
     .page { border: 0; border-radius: 0; box-shadow: none; margin: 0; content-visibility: visible; break-after: page; page-break-after: always; }
     .page:last-child { break-after: auto; page-break-after: auto; }
     .pair { padding: 0; display: block; overflow: visible; background: none; }
@@ -453,7 +454,7 @@
       <div class="card g-half">
         <h2><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span> Salvando o resultado</h2>
         <ul class="plain">
-          <li><strong>Salvar como PDF</strong>: abre a janela de impressão. Em “Destino”, escolha <strong>Salvar como PDF</strong>. As margens já vêm zeradas, no tamanho original das páginas.</li>
+          <li><strong>Salvar como PDF</strong>: no site, abre a janela de impressão; em “Destino”, escolha <strong>Salvar como PDF</strong>. No programa de computador, o PDF é gerado direto e você só escolhe onde salvar. Nos dois casos, sai no tamanho original das páginas.</li>
           <li><strong>Baixar .html</strong>: um arquivo único com o mesmo layout, que abre em qualquer navegador.</li>
           <li><strong>Texto (.txt)</strong>: só o texto traduzido, sem formatação.</li>
           <li>Use <strong>Original + tradução</strong> para conferir página por página.</li>
@@ -1342,7 +1343,21 @@ ${parts.join('\n')}
   }
 });
 
-$('printPdf').addEventListener('click', () => {
+$('printPdf').addEventListener('click', async () => {
+  if (window.desktop && window.desktop.savePdf) {
+    // Programa de computador: gera o PDF direto e pergunta onde salvar.
+    const btn = $('printPdf');
+    btn.disabled = true;
+    try {
+      const r = await window.desktop.savePdf(baseName());
+      if (r && r.ok) showStatus(null, 'PDF salvo em ' + r.path, null, '');
+    } catch (e) {
+      showStatus(null, null, null, 'Não foi possível salvar o PDF: ' + (e.message || e));
+    } finally {
+      btn.disabled = false;
+    }
+    return;
+  }
   const prevTitle = document.title;
   document.title = baseName();
   window.print();

@@ -14,10 +14,23 @@ Traduz PDFs para o português do Brasil **mantendo a formatação** (páginas, i
 | `api/health.js` | `/api/health`, só para verificar se está no ar. |
 | `vercel.json` | Configuração da Vercel (tempo máximo das funções, cabeçalhos). |
 | `server.js` + `iniciar.bat` | Servidor local para testar no computador (faz o mesmo que a Vercel). |
+| `electron/main.js`, `electron/preload.js` | Programa de computador (Electron): liga o servidor interno e abre o app numa janela. |
+| `build/icon.png`, `build/icon.ico` | Ícone do programa. |
 | `.vercel/`, `.env.local` | Ligação com o projeto na Vercel. **Não compartilhe** (já estão no `.gitignore`). |
 
 ## Testar no computador
 Dê dois cliques em `iniciar.bat` (ou rode `npm run dev`). Abre em http://127.0.0.1:5173.
+
+## Programa para Windows (.exe)
+```
+npm install
+node node_modules/electron/install.js   # baixa o Electron (o npm novo bloqueia esse passo automático)
+npm start                               # abre o programa para testar
+npm run dist:win                        # gera o instalador e o portátil em release/
+```
+O programa leva o servidor dentro dele: Google e DeepL funcionam sem depender da Vercel,
+e o **Salvar como PDF** gera o arquivo direto, sem a janela de impressão.
+Para uma nova versão, aumente `version` no `package.json` e rode `npm run dist:win` de novo.
 
 ## Publicar uma nova versão na Vercel
 Na pasta do projeto:

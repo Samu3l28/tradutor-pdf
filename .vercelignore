@@ -3,3 +3,6 @@ iniciar.bat
 README.md
 node_modules
 .git
+electron
+build
+release

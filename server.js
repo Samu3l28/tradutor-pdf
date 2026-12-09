@@ -42,8 +42,13 @@ function sendJson(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${HOST}:${PORT}`);
+// Cria o servidor (usado aqui e pelo programa de computador em electron/main.js).
+function createAppServer() {
+  return http.createServer(handleRequest);
+}
+
+async function handleRequest(req, res) {
+  const url = new URL(req.url, `http://${HOST}`);
 
   if (url.pathname === '/api/health') return sendJson(res, 200, { ok: true });
   const m = url.pathname.match(/^\/api\/deepl\/(translate|usage)$/);
@@ -73,8 +78,13 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': MIME[path.extname(name)] || 'application/octet-stream' });
     res.end(data);
   });
-});
+}
 
+module.exports = { createAppServer, HOST };
+
+// Rodando direto (node server.js / iniciar.bat): sobe o servidor e, com --open, abre o navegador.
+if (require.main === module) {
+const server = createAppServer();
 server.listen(PORT, HOST, () => {
   const address = `http://${HOST}:${PORT}`;
   console.log(`\n  Tradutor de PDF rodando em ${address}`);
@@ -92,3 +102,4 @@ server.on('error', (err) => {
   } else console.error(err);
   process.exit(1);
 });
+}
