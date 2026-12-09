@@ -3,6 +3,7 @@
 Traduz PDFs para o português do Brasil **mantendo a formatação** (páginas, imagens, fontes, cores).
 
 - **Site publicado:** https://tradutor-pdf-weld.vercel.app
+- **Programa para Windows:** baixe grátis no itch.io → https://r4ndom-28.itch.io/tradutor-de-pdf
 - As orientações de uso ficam na aba **Como usar** do próprio site.
 
 ## Estrutura do projeto
